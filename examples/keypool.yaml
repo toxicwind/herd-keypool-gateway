@@ -1,0 +1,159 @@
+# Universal KeyPool AI Gateway - Multi-Provider Configuration Matrix
+# High-throughput key rotation, speculative latency racing, and circuit breaker configuration.
+
+global:
+  default_pool: openai-production
+  race_keys: 2
+  audit_path: ./data/keypool-audit.jsonl
+
+pools:
+  # 1. OpenAI Production Pool (Frontier Reasoning & Chat)
+  openai-production:
+    upstream: https://api.openai.com/v1
+    health:
+      method: GET
+      path: /models
+      ok: [200]
+    fail_status: [401, 429, 500, 503]
+    probe_timeout: 5.0
+    request_timeout: 180.0
+    cooldown:
+      401: 300
+      429: 60
+      503: 60
+      default: 120
+    aliases:
+      reasoner: openai/o3-mini
+      frontier: openai/gpt-4o
+    keys:
+      - OPENAI_API_KEY_PRIMARY
+      - name: OPENAI_API_KEY_SECONDARY
+        priority: 5
+
+  # 2. Anthropic Direct Pool (Claude 3.5 Sonnet / Opus)
+  anthropic-direct:
+    upstream: https://api.anthropic.com/v1
+    health:
+      method: GET
+      path: /models
+      ok: [200]
+    fail_status: [401, 429, 529]
+    probe_timeout: 5.0
+    request_timeout: 180.0
+    cooldown:
+      401: 300
+      429: 60
+      529: 60
+      default: 120
+    aliases:
+      coder: claude-3-5-sonnet-20241022
+      thinker: claude-3-opus-20240229
+    keys:
+      - ANTHROPIC_API_KEY_1
+      - ANTHROPIC_API_KEY_2
+
+  # 3. Google Gemini Native v1beta Pool (1M-2M Context)
+  gemini-native:
+    upstream: https://generativelanguage.googleapis.com
+    health:
+      method: GET
+      path: /v1beta/models
+      ok: [200]
+    fail_status: [400, 401, 402, 403, 404, 429]
+    probe_timeout: 5.0
+    request_timeout: 300.0
+    cooldown:
+      400: 60
+      401: 300
+      402: 300
+      403: 300
+      404: 10
+      429: 60
+      default: 120
+    keys:
+      - GEMINI_API_KEY_PROD
+      - GEMINI_API_KEY_BACKUP
+
+  # 4. Google Gemini OpenAI-Compatible v1beta Pool
+  gemini-openai:
+    upstream: https://generativelanguage.googleapis.com/v1beta/openai
+    health:
+      method: GET
+      path: /v1/models
+      ok: [200]
+    fail_status: [400, 401, 402, 403, 429]
+    probe_timeout: 5.0
+    request_timeout: 180.0
+    cooldown:
+      400: 120
+      401: 300
+      402: 300
+      403: 300
+      429: 60
+      default: 120
+    aliases:
+      flash: google/gemini-2.5-flash
+    keys:
+      - GEMINI_API_KEY_PROD
+      - GEMINI_API_KEY_BACKUP
+
+  # 5. Groq High-Speed LPU Inference Pool
+  groq-fast:
+    upstream: https://api.groq.com/openai/v1
+    health:
+      method: GET
+      path: /models
+      ok: [200]
+    fail_status: [401, 429, 503]
+    probe_timeout: 3.0
+    request_timeout: 60.0
+    cooldown:
+      401: 300
+      429: 60
+      default: 120
+    aliases:
+      fast: llama-3.3-70b-versatile
+    keys:
+      - GROQ_API_KEY_1
+      - GROQ_API_KEY_2
+
+  # 6. Local Ollama / vLLM / llama-server Pool (Zero Cost & Air-Gapped)
+  local-inference:
+    upstream: http://127.0.0.1:11434/v1
+    health:
+      method: GET
+      path: /models
+      ok: [200]
+    fail_status: [500, 502, 503]
+    probe_timeout: 2.0
+    request_timeout: 300.0
+    cooldown:
+      500: 30
+      502: 15
+      503: 30
+      default: 60
+    aliases:
+      local-agent: qwen2.5-coder:32b
+    keys:
+      - LOCAL_DUMMY_KEY
+
+  # 7. OpenRouter Free Tier Pool (Filtered strictly to free endpoints)
+  openrouter-free:
+    upstream: https://openrouter.ai/api/v1
+    health:
+      method: GET
+      path: /models
+      ok: [200]
+    fail_status: [401, 402, 429]
+    probe_timeout: 5.0
+    request_timeout: 120.0
+    cooldown:
+      401: 300
+      402: 300
+      429: 60
+      default: 120
+    keys:
+      - name: OPENROUTER_API_KEY_FREE_1
+        free_only: true
+      - name: OPENROUTER_API_KEY_FREE_2
+        free_only: true

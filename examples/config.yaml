@@ -1,0 +1,78 @@
+# Sovereign KeyPool - Production Configuration Matrix
+pools:
+  openrouter-free:
+    upstream: https://openrouter.ai/api/v1
+    health:
+      method: GET
+      path: /models
+      ok: [200]
+    fail_status: [401, 402, 429]
+    probe_timeout: 5.0
+    request_timeout: 120.0
+    cooldown:
+      401: 300
+      402: 300
+      429: 60
+      default: 120
+    keys:
+      - name: OPENROUTER_API_KEY_FREE
+        free_only: true
+
+  openrouter-paid:
+    upstream: https://openrouter.ai/api/v1
+    health:
+      method: GET
+      path: /models
+      ok: [200]
+    fail_status: [401, 402, 429]
+    probe_timeout: 5.0
+    request_timeout: 180.0
+    cooldown:
+      401: 300
+      402: 300
+      429: 60
+      default: 120
+    keys:
+      - OPENROUTER_API_KEY
+      - OPENROUTER_API_KEY_1
+
+  gemini-eap:
+    upstream: https://generativelanguage.googleapis.com
+    health:
+      method: GET
+      path: /v1beta/models
+      ok: [200]
+    fail_status: [400, 401, 402, 403, 404, 429]
+    probe_timeout: 5.0
+    request_timeout: 300.0
+    cooldown:
+      400: 60
+      401: 300
+      402: 300
+      403: 300
+      404: 10
+      429: 60
+      default: 120
+    keys:
+      - GEMINI_EAP_KEY_0
+      - GEMINI_API_KEY_1
+
+  gemini-eap-openai:
+    upstream: https://generativelanguage.googleapis.com/v1beta/openai
+    health:
+      method: GET
+      path: /v1/models
+      ok: [200]
+    fail_status: [400, 401, 402, 403, 429]
+    probe_timeout: 5.0
+    request_timeout: 180.0
+    cooldown:
+      400: 120
+      401: 300
+      402: 300
+      403: 300
+      429: 60
+      default: 120
+    keys:
+      - GEMINI_EAP_KEY_0
+      - GEMINI_API_KEY_1
